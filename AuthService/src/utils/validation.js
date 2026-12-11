@@ -4,6 +4,10 @@ export function isValidEmail(email) {
   return typeof email === "string" && EMAIL_REGEX.test(email.trim());
 }
 
+export function normalizeEmail(email) {
+  return email.trim().toLowerCase();
+}
+
 export function validateRegisterInput({ name, email, password }) {
   if (
     typeof name !== "string" ||

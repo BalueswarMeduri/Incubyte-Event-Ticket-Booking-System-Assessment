@@ -3,8 +3,19 @@ import {
   validateRegisterInput,
   validateLoginInput,
   resolveRole,
+  normalizeEmail,
 } from "../utils/validation.js";
 import { signAuthToken } from "../utils/token.js";
+
+function sanitizeUser(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    role: row.role,
+    created_at: row.created_at,
+  };
+}
 
 export function createAuthController(pool) {
   async function register(req, res) {
@@ -20,7 +31,7 @@ export function createAuthController(pool) {
         return res.status(403).json({ error: roleError });
       }
 
-      const normalizedEmail = email.trim().toLowerCase();
+      const normalizedEmail = normalizeEmail(email);
       const existing = await pool.query(
         "SELECT id FROM users WHERE email = $1",
         [normalizedEmail]
@@ -37,7 +48,7 @@ export function createAuthController(pool) {
         [name.trim(), normalizedEmail, passwordHash, role]
       );
 
-      const user = inserted.rows[0];
+      const user = sanitizeUser(inserted.rows[0]);
       const token = signAuthToken(user);
 
       return res.status(201).json({ user, token });
@@ -57,7 +68,7 @@ export function createAuthController(pool) {
         return res.status(400).json({ error: validationError });
       }
 
-      const normalizedEmail = email.trim().toLowerCase();
+      const normalizedEmail = normalizeEmail(email);
       const result = await pool.query(
         `SELECT id, name, email, password_hash, role, created_at
          FROM users
@@ -75,13 +86,7 @@ export function createAuthController(pool) {
         return res.status(401).json({ error: "Invalid email or password" });
       }
 
-      const user = {
-        id: row.id,
-        name: row.name,
-        email: row.email,
-        role: row.role,
-        created_at: row.created_at,
-      };
+      const user = sanitizeUser(row);
       const token = signAuthToken(user);
 
       return res.status(200).json({ user, token });
