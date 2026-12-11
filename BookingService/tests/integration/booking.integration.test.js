@@ -91,19 +91,27 @@ describe("BookingService Integration Tests (PostgreSQL)", () => {
     expect(retryRes.status).toBe(200);
     expect(retryRes.body.idempotent).toBe(true);
 
-    // 4. User 2 tries to book 2 seats (only 1 left) -> 409 even without Redis lock
+    // 4. User 1 places a second separate booking for the remaining 1 seat -> 201
+    const secondBookRes = await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set("Authorization", `Bearer ${userOneToken}`)
+      .set("Idempotency-Key", "idem-int-2")
+      .send({ tickets: 1 });
+    expect(secondBookRes.status).toBe(201);
+
+    // 5. User 2 tries to book 2 seats (0 left) -> 409 even without Redis lock
     const overbookRes = await request(app)
       .post(`/api/events/${eventId}/book`)
       .set("Authorization", `Bearer ${userTwoToken}`)
       .send({ tickets: 2 });
     expect(overbookRes.status).toBe(409);
 
-    // 5. User 1 views bookings and cancels -> restores seats
+    // 6. User 1 views bookings and cancels first booking -> restores 2 seats
     const myRes = await request(app)
       .get("/api/bookings/me")
       .set("Authorization", `Bearer ${userOneToken}`);
     expect(myRes.status).toBe(200);
-    expect(myRes.body.bookings).toHaveLength(1);
+    expect(myRes.body.bookings).toHaveLength(2);
 
     const cancelRes = await request(app)
       .post(`/api/bookings/${bookRes1.body.booking.id}/cancel`)
@@ -111,17 +119,18 @@ describe("BookingService Integration Tests (PostgreSQL)", () => {
     expect(cancelRes.status).toBe(200);
     expect(cancelRes.body.booking.status).toBe("CANCELLED");
 
-    // 6. Verify seats restored and outbox contains BOOKING_CREATED + BOOKING_CANCELLED
+    // 7. Verify seats restored (2 of 3 available) and outbox contains events
     const eventRow = await pool.query(
       "SELECT available_seats FROM events WHERE id = $1",
       [eventId]
     );
-    expect(eventRow.rows[0].available_seats).toBe(3);
+    expect(eventRow.rows[0].available_seats).toBe(2);
 
     const outboxRows = await pool.query(
       "SELECT event_type, status FROM outbox ORDER BY id ASC"
     );
     expect(outboxRows.rows).toEqual([
+      { event_type: "BOOKING_CREATED", status: "PENDING" },
       { event_type: "BOOKING_CREATED", status: "PENDING" },
       { event_type: "BOOKING_CANCELLED", status: "PENDING" },
     ]);

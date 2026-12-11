@@ -58,18 +58,6 @@ export function createBookingController(pool, redis) {
           }
         }
 
-        const duplicateBooking = await client.query(
-          `SELECT id FROM bookings
-           WHERE user_id = $1 AND event_id = $2 AND status = 'CONFIRMED'`,
-          [userId, eventId]
-        );
-        if (duplicateBooking.rows.length > 0) {
-          throw new HttpError(
-            409,
-            "You already have a confirmed booking for this event"
-          );
-        }
-
         const updatedEvent = await client.query(
           `UPDATE events
            SET available_seats = available_seats - $1,
