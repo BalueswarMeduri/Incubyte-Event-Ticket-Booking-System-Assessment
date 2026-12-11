@@ -17,7 +17,11 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-[#E6E4DE] bg-[#F8F7F4]/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link to="/" className="group flex items-center gap-2.5">
+        <Link
+          to="/"
+          aria-label="Stagepass home"
+          className="group flex items-center gap-2.5"
+        >
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#111110] text-[#F8F7F4] transition-transform duration-200 group-hover:scale-105">
             <Ticket className="h-4 w-4 text-[#E04F33]" />
           </span>

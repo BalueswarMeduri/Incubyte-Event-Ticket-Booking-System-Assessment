@@ -201,6 +201,14 @@ describe("Stagepass Frontend", () => {
         expect.objectContaining({ method: "POST" })
       );
     });
+
+    // Clicking the Stagepass logo navigates back to the home page (/)
+    fireEvent.click(screen.getByRole("link", { name: /Stagepass home/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: /Upcoming Events/i })
+      ).toBeInTheDocument();
+    });
   });
 
   it("renders Admin Studio for admin role and supports adding seats", async () => {
