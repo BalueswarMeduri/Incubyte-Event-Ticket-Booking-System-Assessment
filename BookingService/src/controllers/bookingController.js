@@ -136,5 +136,89 @@ export function createBookingController(pool, redis) {
     }
   }
 
-  return { bookTickets };
+  async function getMyBookings(req, res) {
+    try {
+      const result = await pool.query(
+        `SELECT b.*, e.name AS event_name, e.venue, e.event_date, e.event_code
+         FROM bookings b
+         JOIN events e ON e.id = b.event_id
+         WHERE b.user_id = $1
+         ORDER BY b.created_at DESC`,
+        [req.user.id]
+      );
+      return res.status(200).json({ bookings: result.rows });
+    } catch {
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  }
+
+  async function cancelBooking(req, res) {
+    const bookingId = parsePositiveInt(req.params.id);
+    if (!bookingId) {
+      return res.status(400).json({ error: "Invalid booking ID" });
+    }
+
+    try {
+      const cancelledBooking = await withTransaction(pool, async (client) => {
+        const bookingResult = await client.query(
+          "SELECT * FROM bookings WHERE id = $1 FOR UPDATE",
+          [bookingId]
+        );
+        if (bookingResult.rows.length === 0) {
+          throw new HttpError(404, "Booking not found");
+        }
+
+        const existing = bookingResult.rows[0];
+        if (existing.user_id !== req.user.id) {
+          throw new HttpError(403, "You can only cancel your own bookings");
+        }
+        if (existing.status === "CANCELLED") {
+          throw new HttpError(409, "Booking is already cancelled");
+        }
+
+        const updatedBookingResult = await client.query(
+          `UPDATE bookings
+           SET status = 'CANCELLED',
+               cancelled_at = CURRENT_TIMESTAMP
+           WHERE id = $1
+           RETURNING *`,
+          [bookingId]
+        );
+        const updatedBooking = updatedBookingResult.rows[0];
+
+        await client.query(
+          `UPDATE events
+           SET available_seats = available_seats + $1,
+               updated_at = CURRENT_TIMESTAMP
+           WHERE id = $2
+           RETURNING id, available_seats`,
+          [existing.tickets, existing.event_id]
+        );
+
+        await insertOutboxEvent(client, {
+          aggregateType: "booking",
+          aggregateId: updatedBooking.id,
+          eventType: "BOOKING_CANCELLED",
+          payload: {
+            bookingId: updatedBooking.id,
+            userId: req.user.id,
+            userEmail: req.user.email,
+            eventId: existing.event_id,
+            tickets: existing.tickets,
+          },
+        });
+
+        return updatedBooking;
+      });
+
+      return res.status(200).json({ booking: cancelledBooking });
+    } catch (err) {
+      if (err instanceof HttpError) {
+        return res.status(err.status).json({ error: err.message });
+      }
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  }
+
+  return { bookTickets, getMyBookings, cancelBooking };
 }
