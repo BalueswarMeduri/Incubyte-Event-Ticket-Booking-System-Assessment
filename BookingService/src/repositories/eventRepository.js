@@ -99,5 +99,18 @@ export function createEventRepository(pool) {
     return result.rows[0] || null;
   }
 
-  return { create, findUpcoming, search, updateById, deleteById };
+  async function addSeats(eventId, seats) {
+    const result = await pool.query(
+      `UPDATE events
+       SET total_seats = total_seats + $1,
+           available_seats = available_seats + $1,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2
+       RETURNING *`,
+      [seats, eventId]
+    );
+    return result.rows[0] || null;
+  }
+
+  return { create, findUpcoming, search, updateById, deleteById, addSeats };
 }

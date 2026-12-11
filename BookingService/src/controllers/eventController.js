@@ -124,11 +124,33 @@ export function createEventController(pool) {
     }
   }
 
+  async function addSeats(req, res) {
+    try {
+      const eventId = parsePositiveInt(req.params.id);
+      const seats = parsePositiveInt(req.body?.seats);
+      if (!eventId || !seats) {
+        return res
+          .status(400)
+          .json({ error: "Valid event ID and positive integer seats are required" });
+      }
+
+      const updated = await events.addSeats(eventId, seats);
+      if (!updated) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+
+      return res.status(200).json({ event: updated });
+    } catch {
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  }
+
   return {
     createEvent,
     listUpcomingEvents,
     searchEvents,
     updateEvent,
     deleteEvent,
+    addSeats,
   };
 }

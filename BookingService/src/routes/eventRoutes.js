@@ -1,18 +1,22 @@
 import { Router } from "express";
 import { authenticate, requireAdmin } from "../middleware/authMiddleware.js";
 import { createEventController } from "../controllers/eventController.js";
+import { createBookingController } from "../controllers/bookingController.js";
 
-export function createEventRouter(pool) {
+export function createEventRouter(pool, redis) {
   const router = Router();
-  const controller = createEventController(pool);
+  const eventController = createEventController(pool);
+  const bookingController = createBookingController(pool, redis);
 
   router.use(authenticate);
 
-  router.get("/", controller.listUpcomingEvents);
-  router.get("/search", controller.searchEvents);
-  router.post("/", requireAdmin, controller.createEvent);
-  router.put("/:id", requireAdmin, controller.updateEvent);
-  router.delete("/:id", requireAdmin, controller.deleteEvent);
+  router.get("/", eventController.listUpcomingEvents);
+  router.get("/search", eventController.searchEvents);
+  router.post("/", requireAdmin, eventController.createEvent);
+  router.put("/:id", requireAdmin, eventController.updateEvent);
+  router.delete("/:id", requireAdmin, eventController.deleteEvent);
+  router.post("/:id/add-seats", requireAdmin, eventController.addSeats);
+  router.post("/:id/book", bookingController.bookTickets);
 
   return router;
 }
