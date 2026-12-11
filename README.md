@@ -54,42 +54,8 @@ The frontend sends API requests through one entry point: the API
 Gateway. The gateway forwards each request to the service responsible
 for it.
 
-``` text
-                         React Frontend
-                           Vite :5173
-                               |
-                         /api requests
-                               |
-                               v
-                         API Gateway
-                           :3000
-                               |
-              +----------------+----------------+
-              |                |                |
-              v                v                |
-          Auth Service    Booking Service       |
-             :2000            :2001             |
-              |                |                |
-              v                v                |
-          PostgreSQL       PostgreSQL           |
-           (users)       (events, bookings,     |
-                          outbox tables)        |
-                               |                |
-                         Outbox Publisher      |
-                           every 5 seconds     |
-                               |                |
-                               v                |
-                         Upstash Redis          |
-                       notifications:queue      |
-                               |                |
-                               v                |
-                      Notification Service     |
-                             :2002              |
-                               |                |
-                               v                |
-                         Ethereal SMTP          |
-                       (confirmation emails)    |
-```
+<img width="1485" height="681" alt="image" src="https://github.com/user-attachments/assets/71e72653-ecaf-4d9f-908b-dddae487b236" />
+
 
 **Technology responsibilities**
 
@@ -860,7 +826,8 @@ You can add an architecture diagram in `docs/architecture.png` and
 display it near the top of this README:
 
 ``` markdown
-![StagePass Architecture](./docs/architecture.png)
+<img width="1911" height="966" alt="image" src="https://github.com/user-attachments/assets/af668911-538a-4f69-93f1-a6dd7f3fb305" />
+
 ```
 
 ------------------------------------------------------------------------
