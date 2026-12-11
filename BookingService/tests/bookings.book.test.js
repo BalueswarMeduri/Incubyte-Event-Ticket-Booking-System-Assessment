@@ -104,7 +104,6 @@ describe("Seat Addition & Ticket Booking API", () => {
       mockClient.query
         .mockResolvedValueOnce({}) // BEGIN
         .mockResolvedValueOnce({ rows: [] }) // idempotency lookup
-        .mockResolvedValueOnce({ rows: [] }) // duplicate confirmed booking check
         .mockResolvedValueOnce({
           rows: [{ id: 1, name: "Rock Concert", ticket_price: "50.00", available_seats: 98 }],
         }) // conditional seat deduction
@@ -160,7 +159,6 @@ describe("Seat Addition & Ticket Booking API", () => {
       // Simulate Redis lock acquired (e.g. expired on slow worker), PG conditional UPDATE finds 0 rows
       mockClient.query
         .mockResolvedValueOnce({}) // BEGIN
-        .mockResolvedValueOnce({ rows: [] }) // duplicate booking check (no idempotency key)
         .mockResolvedValueOnce({ rows: [] }) // conditional UPDATE returns 0 rows
         .mockResolvedValueOnce({ rows: [{ id: 1, available_seats: 1 }] }) // event exists, insufficient seats
         .mockResolvedValueOnce({}); // ROLLBACK
@@ -176,20 +174,39 @@ describe("Seat Addition & Ticket Booking API", () => {
       expect(mockClient.release).toHaveBeenCalled();
     });
 
-    test("prevents double booking when user already has a confirmed booking for the event", async () => {
+    test("allows the same user to place another booking for the same event with a new Idempotency-Key", async () => {
+      const secondBooking = {
+        id: 43,
+        user_id: 10,
+        event_id: 1,
+        tickets: 5,
+        ticket_price: "50.00",
+        total_price: "250.00",
+        status: "CONFIRMED",
+        idempotency_key: "idem-456",
+      };
+
       mockClient.query
         .mockResolvedValueOnce({}) // BEGIN
-        .mockResolvedValueOnce({ rows: [{ id: 7 }] }) // existing CONFIRMED booking
-        .mockResolvedValueOnce({}); // ROLLBACK
+        .mockResolvedValueOnce({ rows: [] }) // new idempotency key not seen before
+        .mockResolvedValueOnce({
+          rows: [{ id: 1, name: "Rock Concert", ticket_price: "50.00", available_seats: 93 }],
+        }) // conditional seat deduction
+        .mockResolvedValueOnce({ rows: [secondBooking] }) // INSERT INTO bookings
+        .mockResolvedValueOnce({ rows: [{ id: 101 }] }) // INSERT INTO outbox
+        .mockResolvedValueOnce({}); // COMMIT
 
       const res = await request(app)
         .post("/api/events/1/book")
         .set("Authorization", `Bearer ${userToken}`)
-        .send({ tickets: 1 });
+        .set("Idempotency-Key", "idem-456")
+        .send({ tickets: 5 });
 
-      expect(res.status).toBe(409);
-      expect(res.body.error).toMatch(/already have a confirmed booking/i);
-      expect(mockClient.query).toHaveBeenCalledWith("ROLLBACK");
+      expect(res.status).toBe(201);
+      expect(res.body.booking).toEqual(secondBooking);
+      expect(mockClient.query.mock.calls.some(([sql]) =>
+        sql.includes("status = 'CONFIRMED'")
+      )).toBe(false);
     });
 
     test("returns existing booking on idempotent retry with same key and payload", async () => {
@@ -252,7 +269,6 @@ describe("Seat Addition & Ticket Booking API", () => {
     test("rolls back transaction and releases Redis lock if outbox insert fails", async () => {
       mockClient.query
         .mockResolvedValueOnce({}) // BEGIN
-        .mockResolvedValueOnce({ rows: [] }) // duplicate check
         .mockResolvedValueOnce({
           rows: [{ id: 1, name: "Rock Concert", ticket_price: "50.00", available_seats: 98 }],
         }) // seat update
