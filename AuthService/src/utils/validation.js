@@ -17,6 +17,13 @@ export function validateRegisterInput({ name, email, password }) {
   return null;
 }
 
+export function validateLoginInput({ email, password }) {
+  if (!isValidEmail(email) || typeof password !== "string" || !password) {
+    return "Valid email and password are required";
+  }
+  return null;
+}
+
 export function resolveRole(key) {
   if (key === undefined) {
     return { role: "user" };

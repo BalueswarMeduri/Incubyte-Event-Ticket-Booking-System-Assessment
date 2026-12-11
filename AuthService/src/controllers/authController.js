@@ -1,5 +1,9 @@
 import bcrypt from "bcryptjs";
-import { validateRegisterInput, resolveRole } from "../utils/validation.js";
+import {
+  validateRegisterInput,
+  validateLoginInput,
+  resolveRole,
+} from "../utils/validation.js";
 import { signAuthToken } from "../utils/token.js";
 
 export function createAuthController(pool) {
@@ -45,5 +49,46 @@ export function createAuthController(pool) {
     }
   }
 
-  return { register };
+  async function login(req, res) {
+    try {
+      const { email, password } = req.body ?? {};
+      const validationError = validateLoginInput({ email, password });
+      if (validationError) {
+        return res.status(400).json({ error: validationError });
+      }
+
+      const normalizedEmail = email.trim().toLowerCase();
+      const result = await pool.query(
+        `SELECT id, name, email, password_hash, role, created_at
+         FROM users
+         WHERE email = $1`,
+        [normalizedEmail]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(401).json({ error: "Invalid email or password" });
+      }
+
+      const row = result.rows[0];
+      const isMatch = await bcrypt.compare(password, row.password_hash);
+      if (!isMatch) {
+        return res.status(401).json({ error: "Invalid email or password" });
+      }
+
+      const user = {
+        id: row.id,
+        name: row.name,
+        email: row.email,
+        role: row.role,
+        created_at: row.created_at,
+      };
+      const token = signAuthToken(user);
+
+      return res.status(200).json({ user, token });
+    } catch {
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  }
+
+  return { register, login };
 }

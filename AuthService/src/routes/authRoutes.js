@@ -6,6 +6,7 @@ export function createAuthRouter(pool) {
   const controller = createAuthController(pool);
 
   router.post("/register", controller.register);
+  router.post("/login", controller.login);
 
   return router;
 }
