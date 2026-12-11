@@ -5,14 +5,20 @@ dotenv.config({ quiet: true });
 
 const { Pool } = pg;
 
-const connectionString = process.env.DATABASE || process.env.DATABASE_URL;
+export function createPool(
+  connectionString = process.env.DATABASE || process.env.DATABASE_URL
+) {
+  const requiresSsl =
+    connectionString?.includes("neon.tech") ||
+    connectionString?.includes("sslmode=require");
 
-export const pool = new Pool({
-  connectionString,
-  ssl: connectionString?.includes("neon.tech")
-    ? { rejectUnauthorized: false }
-    : undefined,
-});
+  return new Pool({
+    connectionString,
+    ssl: requiresSsl ? { rejectUnauthorized: false } : undefined,
+  });
+}
+
+export const pool = createPool();
 
 export async function initDb(dbPool = pool) {
   await dbPool.query(`
