@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #f8f7f4;
+    color: #111110;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+}
+
+/* Subtle ticket perforation notch helper */
+.ticket-divider {
+  background-image: radial-gradient(circle at left center, #f8f7f4 8px, transparent 8.5px),
+    radial-gradient(circle at right center, #f8f7f4 8px, transparent 8.5px);
+}
