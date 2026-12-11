@@ -1,1 +1,24 @@
-import express from express
+import dotenv from "dotenv";
+import { createApp } from "./src/app.js";
+import { initDb, pool } from "./src/db.js";
+import { redis } from "./src/redis.js";
+
+dotenv.config({ quiet: true });
+
+const port = process.env.PORT || 2001;
+const app = createApp({ pool, redis });
+
+async function start() {
+  if (!process.env.JWT_SECRET) {
+    throw new Error("JWT_SECRET environment variable is required");
+  }
+  await initDb(pool);
+  app.listen(port, () => {
+    console.log(`BookingService running on port ${port}`);
+  });
+}
+
+start().catch((err) => {
+  console.error("Failed to start BookingService:", err);
+  process.exit(1);
+});
