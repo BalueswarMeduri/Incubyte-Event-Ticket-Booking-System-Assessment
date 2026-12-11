@@ -138,3 +138,26 @@ jobs:
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/event_booking_test
           JWT_SECRET: ci_test_jwt_secret
         run: npm run test:integration
+
+  notification-unit-tests:
+    name: NotificationService Unit Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: NotificationService
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: NotificationService/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests with coverage
+        run: npm run test:coverage
