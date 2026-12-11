@@ -2,6 +2,8 @@ import { Link } from "react-router-dom";
 import { Ticket } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 export function Footer() {
   const { user } = useAuth();
 
@@ -38,7 +40,7 @@ export function Footer() {
         </nav>
 
         <p className="font-mono text-[11px] text-[#8A877F]">
-          © {new Date().getFullYear()} Stagepass
+          © {CURRENT_YEAR} Stagepass
         </p>
       </div>
     </footer>

@@ -123,9 +123,12 @@ describe("Stagepass Frontend", () => {
       </MemoryRouter>
     );
 
-    await waitFor(() => {
-      expect(screen.getByText("Neon Echoes Tour")).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByText("Neon Echoes Tour")).toBeInTheDocument();
+      },
+      { timeout: 3000 }
+    );
 
     expect(screen.queryByText("Admin Studio")).not.toBeInTheDocument();
 

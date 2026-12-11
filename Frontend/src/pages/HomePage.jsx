@@ -1,35 +1,8 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import {
-  ArrowRight,
-  CalendarDays,
-  ShieldCheck,
-  Sparkles,
-  Ticket,
-  Zap,
-} from "lucide-react";
+import { ArrowRight, CalendarDays, Ticket } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
-
-const HIGHLIGHTS = [
-  {
-    icon: Zap,
-    title: "Atomic Seat Locking",
-    description:
-      "Concurrent bookings are coordinated with distributed locks and PostgreSQL transactions so seats are never oversold.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Idempotent Checkout",
-    description:
-      "Every booking attempt generates a client UUID key so network retries never create duplicate reservations.",
-  },
-  {
-    icon: Sparkles,
-    title: "Instant Confirmations",
-    description:
-      "Reliable outbox delivery dispatches confirmation and cancellation emails the moment your reservation settles.",
-  },
-];
+import { FeatureShowcaseCards } from "../components/FeatureShowcaseCards.jsx";
 
 export function HomePage() {
   const { user } = useAuth();
@@ -166,36 +139,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Architectural Value Strip */}
-      <section className="border-t border-[#E6E4DE] bg-white/70">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <div className="grid gap-6 md:grid-cols-3">
-            {HIGHLIGHTS.map((item, idx) => {
-              const Icon = item.icon;
-              return (
-                <motion.div
-                  key={item.title}
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.3, delay: idx * 0.06 }}
-                  className="rounded-2xl border border-[#E6E4DE] bg-white p-6"
-                >
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#F8F7F4] text-[#E04F33]">
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <h3 className="mt-4 text-base font-semibold text-[#111110]">
-                    {item.title}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[#57554F]">
-                    {item.description}
-                  </p>
-                </motion.div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      <FeatureShowcaseCards />
     </main>
   );
 }
