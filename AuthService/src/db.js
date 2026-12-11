@@ -1,13 +1,15 @@
 import pg from "pg";
 import dotenv from "dotenv";
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const { Pool } = pg;
 
+const connectionString = process.env.DATABASE || process.env.DATABASE_URL;
+
 export const pool = new Pool({
-  connectionString: process.env.DATABASE || process.env.DATABASE_URL,
-  ssl: process.env.DATABASE?.includes("neon.tech") || process.env.DATABASE_URL?.includes("neon.tech")
+  connectionString,
+  ssl: connectionString?.includes("neon.tech")
     ? { rejectUnauthorized: false }
     : undefined,
 });
