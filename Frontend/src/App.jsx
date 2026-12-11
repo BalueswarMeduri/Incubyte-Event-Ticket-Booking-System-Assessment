@@ -2,7 +2,9 @@ import { useState, useCallback, useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
 import { Navbar } from "./components/Navbar.jsx";
+import { Footer } from "./components/Footer.jsx";
 import { Toast } from "./components/Toast.jsx";
+import { HomePage } from "./pages/HomePage.jsx";
 import { AuthPage } from "./pages/AuthPage.jsx";
 import { EventsPage } from "./pages/EventsPage.jsx";
 import { MyBookingsPage } from "./pages/MyBookingsPage.jsx";
@@ -36,7 +38,7 @@ function PublicOnlyRoute({ children }) {
     return null;
   }
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/events" replace />;
   }
   return children;
 }
@@ -57,51 +59,55 @@ function AppShell() {
   }, [toast]);
 
   return (
-    <div className="min-h-screen bg-[#F8F7F4] text-[#111110]">
+    <div className="flex min-h-screen flex-col bg-[#F8F7F4] text-[#111110]">
       <Navbar />
-      <Routes>
-        <Route
-          path="/login"
-          element={
-            <PublicOnlyRoute>
-              <AuthPage initialMode="login" />
-            </PublicOnlyRoute>
-          }
-        />
-        <Route
-          path="/register"
-          element={
-            <PublicOnlyRoute>
-              <AuthPage initialMode="register" />
-            </PublicOnlyRoute>
-          }
-        />
-        <Route
-          path="/"
-          element={
-            <ProtectedRoute>
-              <EventsPage onNotify={notify} />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/bookings"
-          element={
-            <ProtectedRoute>
-              <MyBookingsPage onNotify={notify} />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute adminOnly>
-              <AdminPage onNotify={notify} />
-            </ProtectedRoute>
-          }
-        />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <div className="flex-1">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route
+            path="/login"
+            element={
+              <PublicOnlyRoute>
+                <AuthPage initialMode="login" />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <PublicOnlyRoute>
+                <AuthPage initialMode="register" />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route
+            path="/events"
+            element={
+              <ProtectedRoute>
+                <EventsPage onNotify={notify} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/bookings"
+            element={
+              <ProtectedRoute>
+                <MyBookingsPage onNotify={notify} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute adminOnly>
+                <AdminPage onNotify={notify} />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </div>
+      <Footer />
       <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );

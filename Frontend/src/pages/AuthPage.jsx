@@ -33,7 +33,7 @@ export function AuthPage({ initialMode = "login" }) {
           key: isAdminSignup ? adminKey : undefined,
         });
       }
-      navigate("/");
+      navigate("/events");
     } catch (err) {
       setError(err.message || "Authentication failed");
     } finally {

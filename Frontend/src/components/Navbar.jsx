@@ -7,7 +7,7 @@ export function Navbar() {
   const { user, logout } = useAuth();
 
   const navItems = [
-    { to: "/", label: "Upcoming Events", icon: CalendarDays, end: true },
+    { to: "/events", label: "Upcoming Events", icon: CalendarDays },
     { to: "/bookings", label: "My Bookings", icon: Ticket },
     ...(user?.role === "admin"
       ? [{ to: "/admin", label: "Admin Studio", icon: SlidersHorizontal }]
@@ -43,7 +43,6 @@ export function Navbar() {
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  end={item.end}
                   className={({ isActive }) =>
                     `relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                       isActive

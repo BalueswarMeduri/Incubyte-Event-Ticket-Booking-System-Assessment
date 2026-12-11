@@ -21,6 +21,22 @@ describe("Stagepass Frontend", () => {
     vi.restoreAllMocks();
   });
 
+  it("renders HomePage hero and footer on / and links to /events", () => {
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <App />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(/held without doubt\./i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Browse Upcoming Events/i })
+    ).toHaveAttribute("href", "/events");
+    expect(
+      screen.getByText(/Microservices Box Office/i)
+    ).toBeInTheDocument();
+  });
+
   it("supports user login and admin key toggle in registration", async () => {
     render(
       <MemoryRouter initialEntries={["/login"]}>
@@ -39,7 +55,7 @@ describe("Stagepass Frontend", () => {
     expect(screen.getByPlaceholderText(/Enter admin key/i)).toBeInTheDocument();
   });
 
-  it("displays upcoming events, disables Book for sold-out and started events, and books tickets", async () => {
+  it("displays upcoming events on /events, disables Book for sold-out and started events, and books tickets", async () => {
     localStorage.setItem("stagepass_token", "valid-token");
 
     const futureDate = "2028-06-15T20:00:00.000Z";
@@ -102,7 +118,7 @@ describe("Stagepass Frontend", () => {
     });
 
     render(
-      <MemoryRouter initialEntries={["/"]}>
+      <MemoryRouter initialEntries={["/events"]}>
         <App />
       </MemoryRouter>
     );
@@ -137,7 +153,7 @@ describe("Stagepass Frontend", () => {
     });
   });
 
-  it("renders My Bookings and allows cancelling CONFIRMED bookings", async () => {
+  it("renders My Bookings, cancels CONFIRMED bookings, and logo navigates to HomePage /", async () => {
     localStorage.setItem("stagepass_token", "valid-token");
 
     globalThis.fetch.mockImplementation((url, options) => {
@@ -202,12 +218,10 @@ describe("Stagepass Frontend", () => {
       );
     });
 
-    // Clicking the Stagepass logo navigates back to the home page (/)
+    // Clicking the Stagepass logo navigates back to the HomePage (/)
     fireEvent.click(screen.getByRole("link", { name: /Stagepass home/i }));
     await waitFor(() => {
-      expect(
-        screen.getByRole("heading", { name: /Upcoming Events/i })
-      ).toBeInTheDocument();
+      expect(screen.getByText(/held without doubt\./i)).toBeInTheDocument();
     });
   });
 
