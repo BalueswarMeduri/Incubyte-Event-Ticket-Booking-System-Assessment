@@ -8,6 +8,10 @@ export function createApp({ pool = defaultPool } = {}) {
   app.use(cors());
   app.use(express.json());
 
+  app.get("/health", (_req, res) => {
+    res.status(200).json({ status: "ok", service: "auth-service" });
+  });
+
   app.use("/api/auth", createAuthRouter(pool));
 
   return app;

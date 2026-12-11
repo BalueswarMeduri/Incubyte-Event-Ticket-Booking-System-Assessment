@@ -6,6 +6,7 @@ import {
   normalizeEmail,
 } from "../utils/validation.js";
 import { signAuthToken } from "../utils/token.js";
+import { createUserRepository } from "../repositories/userRepository.js";
 
 function sanitizeUser(row) {
   return {
@@ -18,6 +19,8 @@ function sanitizeUser(row) {
 }
 
 export function createAuthController(pool) {
+  const users = createUserRepository(pool);
+
   async function register(req, res) {
     try {
       const { name, email, password, key } = req.body ?? {};
@@ -32,23 +35,20 @@ export function createAuthController(pool) {
       }
 
       const normalizedEmail = normalizeEmail(email);
-      const existing = await pool.query(
-        "SELECT id FROM users WHERE email = $1",
-        [normalizedEmail]
-      );
-      if (existing.rows.length > 0) {
+      const existingUser = await users.findByEmail(normalizedEmail);
+      if (existingUser) {
         return res.status(409).json({ error: "User with this email already exists" });
       }
 
       const passwordHash = await bcrypt.hash(password, 10);
-      const inserted = await pool.query(
-        `INSERT INTO users (name, email, password_hash, role)
-         VALUES ($1, $2, $3, $4)
-         RETURNING id, name, email, role, created_at`,
-        [name.trim(), normalizedEmail, passwordHash, role]
-      );
+      const createdUser = await users.create({
+        name: name.trim(),
+        email: normalizedEmail,
+        passwordHash,
+        role,
+      });
 
-      const user = sanitizeUser(inserted.rows[0]);
+      const user = sanitizeUser(createdUser);
       const token = signAuthToken(user);
 
       return res.status(201).json({ user, token });
@@ -69,18 +69,11 @@ export function createAuthController(pool) {
       }
 
       const normalizedEmail = normalizeEmail(email);
-      const result = await pool.query(
-        `SELECT id, name, email, password_hash, role, created_at
-         FROM users
-         WHERE email = $1`,
-        [normalizedEmail]
-      );
-
-      if (result.rows.length === 0) {
+      const row = await users.findByEmail(normalizedEmail);
+      if (!row) {
         return res.status(401).json({ error: "Invalid email or password" });
       }
 
-      const row = result.rows[0];
       const isMatch = await bcrypt.compare(password, row.password_hash);
       if (!isMatch) {
         return res.status(401).json({ error: "Invalid email or password" });
@@ -97,18 +90,12 @@ export function createAuthController(pool) {
 
   async function getMe(req, res) {
     try {
-      const result = await pool.query(
-        `SELECT id, name, email, role, created_at
-         FROM users
-         WHERE id = $1`,
-        [req.user.id]
-      );
-
-      if (result.rows.length === 0) {
+      const row = await users.findById(req.user.id);
+      if (!row) {
         return res.status(404).json({ error: "User not found" });
       }
 
-      return res.status(200).json({ user: sanitizeUser(result.rows[0]) });
+      return res.status(200).json({ user: sanitizeUser(row) });
     } catch {
       return res.status(500).json({ error: "Internal server error" });
     }
