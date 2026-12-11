@@ -1,9 +1,25 @@
 import { withTransaction } from "../utils/transaction.js";
+import {
+  fetchPendingOutbox,
+  markOutboxProcessed,
+  recordOutboxFailure,
+} from "../repositories/outboxRepository.js";
 
 const DEFAULT_QUEUE_NAME = "notifications:queue";
 const DEFAULT_POLL_INTERVAL_MS = 5000;
 const DEFAULT_BATCH_SIZE = 20;
 const DEFAULT_MAX_ATTEMPTS = 5;
+
+function serializeOutboxMessage(row) {
+  return JSON.stringify({
+    outboxId: row.id,
+    aggregateType: row.aggregate_type,
+    aggregateId: row.aggregate_id,
+    eventType: row.event_type,
+    payload: row.payload,
+    createdAt: row.created_at,
+  });
+}
 
 export function createOutboxPublisherController({
   pool,
@@ -22,50 +38,19 @@ export function createOutboxPublisherController({
     }
 
     return withTransaction(pool, async (client) => {
-      const pending = await client.query(
-        `SELECT id, aggregate_type, aggregate_id, event_type, payload, attempts, created_at
-         FROM outbox
-         WHERE status = 'PENDING'
-         ORDER BY id ASC
-         LIMIT $1
-         FOR UPDATE SKIP LOCKED`,
-        [batchSize]
-      );
-
+      const pendingRows = await fetchPendingOutbox(client, batchSize);
       let published = 0;
       let failed = 0;
 
-      for (const row of pending.rows) {
-        const message = JSON.stringify({
-          outboxId: row.id,
-          aggregateType: row.aggregate_type,
-          aggregateId: row.aggregate_id,
-          eventType: row.event_type,
-          payload: row.payload,
-          createdAt: row.created_at,
-        });
-
+      for (const row of pendingRows) {
         try {
-          await redis.rpush(queueName, message);
-          await client.query(
-            `UPDATE outbox
-             SET status = 'PROCESSED',
-                 attempts = attempts + 1,
-                 published_at = CURRENT_TIMESTAMP
-             WHERE id = $1`,
-            [row.id]
-          );
+          await redis.rpush(queueName, serializeOutboxMessage(row));
+          await markOutboxProcessed(client, row.id);
           published += 1;
         } catch {
           const nextStatus =
             row.attempts + 1 >= maxAttempts ? "FAILED" : "PENDING";
-          await client.query(
-            `UPDATE outbox
-             SET status = $1,
-                 attempts = attempts + 1
-             WHERE id = $2`,
-            [nextStatus, row.id]
-          );
+          await recordOutboxFailure(client, row.id, nextStatus);
           failed += 1;
         }
       }
