@@ -10,7 +10,7 @@ export function HomePage() {
   return (
     <main>
       {/* Hero Section */}
-      <section className="mx-auto max-w-6xl px-4 pt-12 pb-16 sm:px-6 sm:pt-20 sm:pb-24">
+      <section className="mx-auto max-w-6xl mt-16 px-4 pt-5 pb-16 sm:px-6 sm:pt-20 sm:pb-24">
         <div className="grid items-center gap-12 lg:grid-cols-12">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
