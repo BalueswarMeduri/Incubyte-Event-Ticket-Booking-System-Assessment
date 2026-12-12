@@ -54,7 +54,8 @@ The frontend sends API requests through one entry point: the API
 Gateway. The gateway forwards each request to the service responsible
 for it.
 
-<img width="1485" height="681" alt="image" src="https://github.com/user-attachments/assets/71e72653-ecaf-4d9f-908b-dddae487b236" />
+<img width="1597" height="692" alt="image" src="https://github.com/user-attachments/assets/707e0201-0ae3-4db9-ba6b-3b0f14edfbb3" />
+
 
 
 **Technology responsibilities**
@@ -825,10 +826,16 @@ Add screenshots of the main application pages here.
 You can add an architecture diagram in `docs/architecture.png` and
 display it near the top of this README:
 
-``` markdown
-<img width="1911" height="966" alt="image" src="https://github.com/user-attachments/assets/af668911-538a-4f69-93f1-a6dd7f3fb305" />
 
-```
+<img width="1897" height="965" alt="image" src="https://github.com/user-attachments/assets/c72dba4c-7666-4618-b0a1-074265017e48" />
+<img width="1917" height="966" alt="image" src="https://github.com/user-attachments/assets/8527f389-55d9-4967-ab0d-9a4509c75441" />
+<img width="1917" height="972" alt="image" src="https://github.com/user-attachments/assets/6e2f3d43-348d-4615-aa13-5dc54ee73334" />
+<img width="1917" height="965" alt="image" src="https://github.com/user-attachments/assets/14216427-a610-4730-a807-84334be39940" />
+<img width="1907" height="965" alt="image" src="https://github.com/user-attachments/assets/b9a8d37a-5259-4247-89fd-9bd5b34c344b" />
+
+
+
+
 
 ------------------------------------------------------------------------
 
